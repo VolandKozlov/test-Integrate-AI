@@ -1,0 +1,68 @@
+name: Resolve Bug with AI
+
+on:
+  repository_dispatch:
+    types: [resolve-with-ai]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  resolve-bug:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.baseBranch || github.event.repository.default_branch }}
+
+      - name: Debug payload
+        run: |
+          echo 'Repository dispatch payload:'
+          echo '${{ toJson(github.event.client_payload) }}'
+
+      - name: Configure git
+        run: |
+          git config user.name "ai-resolve-bot"
+          git config user.email "ai-resolve-bot@users.noreply.github.com"
+
+      - name: Create AI branch
+        run: |
+          BRANCH_NAME="${{ github.event.client_payload.branchName }}"
+          git checkout -b "$BRANCH_NAME"
+
+      - name: Create test AI file
+        run: |
+          mkdir -p ai-resolution
+          cat > "ai-resolution/bug-${{ github.event.client_payload.itemId }}.md" <<'EOF'
+          # AI Bug Resolution Test
+
+          Bug ID: #${{ github.event.client_payload.itemId }}
+
+          Title:
+          ${{ github.event.client_payload.title }}
+
+          Description:
+          ${{ github.event.client_payload.descriptionPlainText }}
+
+          This is a temporary test file created by GitHub Actions.
+          Later this step will be replaced with Codex.
+          EOF
+
+      - name: Commit and push
+        run: |
+          git add .
+          git commit -m "Test AI resolve for #${{ github.event.client_payload.itemId }}"
+          git push origin "${{ github.event.client_payload.branchName }}"
+
+      - name: Create PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr create \
+            --title "Test AI Resolve #${{ github.event.client_payload.itemId }}: ${{ github.event.client_payload.title }}" \
+            --body "This is a test PR created by the Resolve with AI GitHub Action." \
+            --base "${{ github.event.client_payload.baseBranch || github.event.repository.default_branch }}" \
+            --head "${{ github.event.client_payload.branchName }}"
