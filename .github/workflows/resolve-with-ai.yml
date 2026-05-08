@@ -61,7 +61,12 @@ jobs:
 
           Rules:
           - Find the cause of the bug in the existing codebase.
-          - Change the actual application code, not documentation.
+          - Change actual existing application source files only.
+          - Prefer editing existing .vue, .ts, .js, .tsx, .jsx files.
+          - Do not create a new project structure.
+          - Do not create generated or compiled files.
+          - Do not create files ending with .vue.js.
+          - Do not create src/router/index.js, src/main.js, src/App.vue.js, or store files unless they already exist and are directly required for the fix.
           - Do not create temporary markdown files unless the bug cannot be fixed.
           - Keep the change minimal and focused only on this bug.
           - Reuse existing project patterns.
@@ -71,6 +76,7 @@ jobs:
           - Do not create a pull request.
           - You must produce a code change if the bug can be fixed.
           - If the fix is impossible because the repository does not contain enough code/context, create ai-resolution/bug-${{ github.event.client_payload.itemId }}.md explaining what information is missing.
+          - Do not invent missing application files.
           - Do not finish without changing at least one file.
           EOF
 
@@ -78,6 +84,31 @@ jobs:
             --model gpt-5.4-mini \
             --sandbox danger-full-access \
             "$(cat /tmp/codex-prompt.md)"
+
+      - name: Validate AI changes
+        run: |
+          echo "Changed files:"
+          git status --short
+
+          INVALID_FILES=$(git status --short | awk '{print $2}' | grep -E '(\.vue\.js$|^src/router/index\.js$|^src/main\.js$|^src/App\.vue\.js$|^src/stores/counter\.js$)' || true)
+
+          if [ -n "$INVALID_FILES" ]; then
+            echo "AI created invalid/generated files:"
+            echo "$INVALID_FILES"
+            exit 1
+          fi
+
+      - name: Limit AI diff size
+        run: |
+          CHANGED_COUNT=$(git status --short | wc -l)
+
+          echo "Changed files count: $CHANGED_COUNT"
+
+          if [ "$CHANGED_COUNT" -gt 5 ]; then
+            echo "Too many files changed by AI. Failing to prevent noisy PR."
+            git status --short
+            exit 1
+          fi
 
       - name: Commit and push
         id: commit
