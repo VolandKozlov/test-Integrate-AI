@@ -66,7 +66,6 @@ jobs:
 
           npx -y @openai/codex exec \
             --sandbox workspace-write \
-            --ask-for-approval never \
             "$(cat /tmp/codex-prompt.md)"
 
       - name: Commit and push
