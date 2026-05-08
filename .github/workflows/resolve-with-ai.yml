@@ -98,18 +98,26 @@ jobs:
             --sandbox danger-full-access \
             "$(cat /tmp/codex-prompt.md)"
 
-      - name: Validate AI changes
+      - name: Validate and cleanup AI changes
         run: |
-          echo "Changed files:"
+          echo "Changed files before cleanup:"
           git status --short
 
           INVALID_FILES=$(git status --short | awk '{print $2}' | grep -E '(\.vue\.js$|^src/router/index\.js$|^src/main\.js$|^src/App\.vue\.js$|^src/stores/counter\.js$)' || true)
 
           if [ -n "$INVALID_FILES" ]; then
-            echo "AI created invalid/generated files:"
+            echo "Removing invalid/generated files:"
             echo "$INVALID_FILES"
-            exit 1
+
+            echo "$INVALID_FILES" | while read file; do
+              if [ -n "$file" ]; then
+                rm -f "$file"
+              fi
+            done
           fi
+
+          echo "Changed files after cleanup:"
+          git status --short
 
       - name: Limit AI diff size
         run: |
