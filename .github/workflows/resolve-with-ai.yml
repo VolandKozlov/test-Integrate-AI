@@ -33,19 +33,18 @@ jobs:
           BRANCH_NAME="${{ github.event.client_payload.branchName }}"
           git checkout -B "$BRANCH_NAME"
 
-      - name: Run Codex
+      - name: Run Gemini
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          if [ -z "$OPENAI_API_KEY" ]; then
-            echo "OPENAI_API_KEY is missing"
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "GEMINI_API_KEY is missing"
             exit 1
           fi
 
-          echo "OPENAI_API_KEY is configured"
+          echo "GEMINI_API_KEY is configured"
 
-          cat > /tmp/codex-prompt.md <<'EOF'
+          cat > /tmp/gemini-prompt.md <<'EOF'
           You are working inside this repository.
 
           Fix the following bug.
@@ -72,10 +71,11 @@ jobs:
           - If you cannot safely fix the bug, create ai-resolution/bug-${{ github.event.client_payload.itemId }}.md explaining what information is missing.
           EOF
 
-          npx -y @openai/codex exec \
-            --model gpt-5.4-mini \
-            --sandbox workspace-write \
-            "$(cat /tmp/codex-prompt.md)"
+          npm install -g @google/gemini-cli
+
+          gemini \
+            --model gemini-2.5-pro \
+            --prompt "$(cat /tmp/gemini-prompt.md)"
 
       - name: Commit and push
         run: |
