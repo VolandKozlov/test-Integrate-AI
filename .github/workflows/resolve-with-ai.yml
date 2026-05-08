@@ -62,14 +62,16 @@ jobs:
           Rules:
           - Find the cause of the bug in the existing codebase.
           - Change the actual application code, not documentation.
-          - Do not create temporary markdown files.
+          - Do not create temporary markdown files unless the bug cannot be fixed.
           - Keep the change minimal and focused only on this bug.
           - Reuse existing project patterns.
           - Do not add dependencies unless absolutely necessary.
           - Do not commit.
           - Do not push.
           - Do not create a pull request.
-          - If you cannot safely fix the bug, create ai-resolution/bug-${{ github.event.client_payload.itemId }}.md explaining what information is missing.
+          - You must produce a code change if the bug can be fixed.
+          - If the fix is impossible because the repository does not contain enough code/context, create ai-resolution/bug-${{ github.event.client_payload.itemId }}.md explaining what information is missing.
+          - Do not finish without changing at least one file.
           EOF
 
           npx -y @openai/codex exec \
@@ -78,18 +80,22 @@ jobs:
             "$(cat /tmp/codex-prompt.md)"
 
       - name: Commit and push
+        id: commit
         run: |
           git add .
 
           if git diff --cached --quiet; then
             echo "No changes to commit."
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
           git commit -m "AI resolve bug #${{ github.event.client_payload.itemId }}"
           git push --force-with-lease origin "${{ github.event.client_payload.branchName }}"
 
       - name: Create PR
+        if: steps.commit.outputs.has_changes == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
