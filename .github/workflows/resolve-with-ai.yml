@@ -73,6 +73,7 @@ jobs:
           EOF
 
           npx -y @openai/codex exec \
+            --model gpt-5.4-mini \
             --sandbox workspace-write \
             "$(cat /tmp/codex-prompt.md)"
 
