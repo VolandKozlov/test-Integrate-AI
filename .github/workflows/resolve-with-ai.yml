@@ -36,6 +36,7 @@ jobs:
       - name: Run Gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_CLI_TRUST_WORKSPACE: true
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "GEMINI_API_KEY is missing"
@@ -74,6 +75,7 @@ jobs:
           npm install -g @google/gemini-cli
 
           gemini \
+            --skip-trust \
             --model gemini-2.5-pro \
             --prompt "$(cat /tmp/gemini-prompt.md)"
 
