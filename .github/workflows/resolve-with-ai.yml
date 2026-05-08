@@ -76,7 +76,7 @@ jobs:
 
           npx -y @openai/codex exec \
             --model gpt-5.4-mini \
-            --sandbox workspace-write \
+            --sandbox danger-full-access \
             "$(cat /tmp/codex-prompt.md)"
 
       - name: Commit and push
