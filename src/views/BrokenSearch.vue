@@ -1,38 +1,64 @@
 <template>
   <div>
-    <input v-model="search" placeholder="Search users" />
+    <input v-model="query" placeholder="Search..." />
 
-    <p>Found: {{ filteredUsers.length }}</p>
+    <div v-if="loading">Loading...</div>
 
-    <ul>
-      <li v-for="user in filteredUsers" :key="user.id">
-        {{ user.name }}
+    <ul v-else>
+      <li v-for="item in results" :key="item.id">
+        {{ item.name }}
       </li>
     </ul>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 
-const users = ref([
-  { id: 1, name: 'Anna' },
-  { id: 2, name: 'Denis' },
-  { id: 3, name: 'Kate' },
-  { id: 4, name: 'Anton' }
-])
+const query = ref('')
+const results = ref([])
+const loading = ref(false)
 
-const search = ref('')
-const filteredUsers = ref([])
+let activeRequestId = 0
 
-const normalizedSearch = computed(() => {
-  search.value = search.value.trim().toLowerCase()
-  return search.value
-})
+watch(query, (value, _oldValue, onCleanup) => {
+  const trimmedValue = value.trim()
+  const requestId = ++activeRequestId
+  const controller = new AbortController()
 
-watch(users, () => {
-  filteredUsers.value = users.value.filter(user =>
-    user.name.toLowerCase().includes(normalizedSearch.value)
-  )
+  if (!trimmedValue) {
+    results.value = []
+    loading.value = false
+    return
+  }
+
+  const timeoutId = window.setTimeout(async () => {
+    loading.value = true
+
+    try {
+      const response = await fetch(
+        `/api/search?q=${encodeURIComponent(trimmedValue)}`,
+        { signal: controller.signal }
+      )
+      const data = await response.json()
+
+      if (requestId === activeRequestId) {
+        results.value = Array.isArray(data.items) ? data.items : []
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError' && requestId === activeRequestId) {
+        results.value = []
+      }
+    } finally {
+      if (requestId === activeRequestId) {
+        loading.value = false
+      }
+    }
+  }, 300)
+
+  onCleanup(() => {
+    clearTimeout(timeoutId)
+    controller.abort()
+  })
 }, { immediate: true })
 </script>
