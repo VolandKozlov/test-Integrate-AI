@@ -7,7 +7,7 @@
     </button>
 
     <ul class="attendee-list">
-      <li v-for="(person, index) in attendees" :key="index" class="attendee-item">
+      <li v-for="(person, index) in attendees" :key="person.id" class="attendee-item">
         <strong class="attendee-name">{{ person.name }}</strong>
         <input type="text" placeholder="Notes..." class="note-input" />
         <button class="remove-btn" @click="removePerson(index)">Remove</button>
